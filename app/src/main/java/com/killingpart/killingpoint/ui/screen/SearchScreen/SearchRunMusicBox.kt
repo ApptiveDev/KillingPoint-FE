@@ -45,7 +45,9 @@ import coil.compose.AsyncImage
 import com.killingpart.killingpoint.R
 import com.killingpart.killingpoint.data.model.Diary
 import com.killingpart.killingpoint.data.model.FeedDiary
+import com.killingpart.killingpoint.data.model.Scope
 import com.killingpart.killingpoint.ui.component.ScrollableText
+import com.killingpart.killingpoint.ui.screen.CommentScreen.FeedCommentSection
 import com.killingpart.killingpoint.ui.screen.MainScreen.DiaryBox
 import com.killingpart.killingpoint.ui.screen.SearchScreen.SearchYouTubePlayerBox
 import com.killingpart.killingpoint.ui.theme.PaperlogyFontFamily
@@ -398,6 +400,14 @@ fun SearchRunMusicBox(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         DiaryBox(diary)
+                    }
+
+                    if (feedDiary.scope != Scope.PRIVATE || feedDiary.userId == currentUserId) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        FeedCommentSection(
+                            diaryId = feedDiary.diaryId,
+                            initialPreview = feedDiary.commentPreview
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(30.dp))
