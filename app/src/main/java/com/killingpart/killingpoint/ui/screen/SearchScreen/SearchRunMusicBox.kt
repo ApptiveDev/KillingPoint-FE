@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,7 +70,9 @@ fun SearchRunMusicBox(
     onLikeClick: (() -> Unit)? = null,
     onLongLikeClick: ((Long) -> Unit)? = null,
     onStoreClick: (() -> Unit)? = null,
-    onVideoEnd: (() -> Unit)? = null
+    onVideoEnd: (() -> Unit)? = null,
+    // 화면 하단에 겹쳐 그려지는 재생 음악 바 높이. 댓글창이 그 위에 오도록 비워둔다
+    bottomInset: Dp = 0.dp
 ) {
     val context = LocalContext.current
     val diary = feedDiary.toDiary
@@ -134,7 +137,7 @@ fun SearchRunMusicBox(
             }
     ) {
         val scrollState = rememberScrollState()
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(bottom = (bottomInset - 20.dp).coerceAtLeast(0.dp))) { // 카드 자체 하단 패딩(20dp)만큼 뺀다
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

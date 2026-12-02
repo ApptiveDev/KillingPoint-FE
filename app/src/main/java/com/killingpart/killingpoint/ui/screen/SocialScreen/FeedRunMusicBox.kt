@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,7 +79,9 @@ fun FeedRunMusicBox(
     onLikeClick: (() -> Unit)? = null,
     onLongLikeClick: ((Long) -> Unit)? = null,
     onStoreClick: (() -> Unit)? = null,
-    onVideoEnd: (() -> Unit)? = null
+    onVideoEnd: (() -> Unit)? = null,
+    // 화면 하단에 겹쳐 그려지는 재생 음악 바 높이. 댓글창이 그 위에 오도록 비워둔다
+    bottomInset: Dp = 0.dp
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -145,7 +148,7 @@ fun FeedRunMusicBox(
             }
     ) {
         val scrollState = rememberScrollState()
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(bottom = bottomInset)) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -427,8 +430,7 @@ fun FeedRunMusicBox(
                 Spacer(modifier = Modifier.height(12.dp))
                 FeedCommentSection(
                     diaryId = feedDiary.diaryId,
-                    initialPreview = feedDiary.commentPreview,
-                    modifier = Modifier.padding(bottom = 16.dp)
+                    initialPreview = feedDiary.commentPreview
                 )
             }
         }
