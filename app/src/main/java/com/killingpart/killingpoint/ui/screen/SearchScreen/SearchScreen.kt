@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -64,6 +65,8 @@ fun SearchScreen(navController: NavController) {
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
     val density = LocalDensity.current
+    // 하단에 겹쳐 그리는 재생 음악 바 높이(패딩 포함). 카드 댓글창이 그 위에 오도록 카드 하단 여백으로 쓴다
+    var musicBarHeight by remember { mutableStateOf(0.dp) }
     val scope = rememberCoroutineScope()
     // 좋아요 모달 상태
     var likesDiaryId by remember { mutableStateOf<Long?>(null) }
@@ -225,6 +228,7 @@ fun SearchScreen(navController: NavController) {
                                             feedDiary = feedDiary,
                                             navController = navController,
                                             isActive = isCurrentItem,
+                                            bottomInset = musicBarHeight,
                                             onVideoEnd = {
                                                 val diaries = (searchState as? SearchUiState.Success)?.diaries ?: return@SearchRunMusicBox
                                                 val currentIndex = currentItemIndex.value
@@ -390,6 +394,7 @@ fun SearchScreen(navController: NavController) {
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
+                                    .onSizeChanged { musicBarHeight = with(density) { it.height.toDp() } }
                                     .padding(horizontal = 24.dp, vertical = 16.dp)
                                     .zIndex(1f)
                             ) {

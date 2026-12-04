@@ -36,7 +36,9 @@ data class FeedDiary(
     @SerializedName("isRecommended")
     val isRecommended: Boolean = false,
     @SerializedName("recommendationReason")
-    val recommendationReason: String? = null // 예: "GENRE_MATCH"
+    val recommendationReason: String? = null, // 예: "GENRE_MATCH"
+    // 댓글 미리보기. 서버는 항상 내려주지만 구버전 응답 대비 nullable
+    val commentPreview: CommentPreview? = null
 ) {
     val toDiary: Diary
         get() = Diary(

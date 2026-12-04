@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,7 +46,9 @@ import coil.compose.AsyncImage
 import com.killingpart.killingpoint.R
 import com.killingpart.killingpoint.data.model.Diary
 import com.killingpart.killingpoint.data.model.FeedDiary
+import com.killingpart.killingpoint.data.model.Scope
 import com.killingpart.killingpoint.ui.component.ScrollableText
+import com.killingpart.killingpoint.ui.screen.CommentScreen.FeedCommentSection
 import com.killingpart.killingpoint.ui.screen.MainScreen.DiaryBox
 import com.killingpart.killingpoint.ui.screen.SearchScreen.SearchYouTubePlayerBox
 import com.killingpart.killingpoint.ui.theme.PaperlogyFontFamily
@@ -67,7 +70,9 @@ fun SearchRunMusicBox(
     onLikeClick: (() -> Unit)? = null,
     onLongLikeClick: ((Long) -> Unit)? = null,
     onStoreClick: (() -> Unit)? = null,
-    onVideoEnd: (() -> Unit)? = null
+    onVideoEnd: (() -> Unit)? = null,
+    // 화면 하단에 겹쳐 그려지는 재생 음악 바 높이. 댓글창이 그 위에 오도록 비워둔다
+    bottomInset: Dp = 0.dp
 ) {
     val context = LocalContext.current
     val diary = feedDiary.toDiary
@@ -132,42 +137,63 @@ fun SearchRunMusicBox(
             }
     ) {
         val scrollState = rememberScrollState()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-        ) {
-            Row(
+        Column(modifier = Modifier.fillMaxSize().padding(bottom = (bottomInset - 20.dp).coerceAtLeast(0.dp))) { // 카드 자체 하단 패딩(20dp)만큼 뺀다
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 15.dp, end = 17.dp, top = 8.dp, bottom = 25.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .weight(1f)
+                    .verticalScroll(scrollState)
             ) {
                 Row(
-                    modifier = Modifier.weight(1f, fill = false),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 15.dp, end = 17.dp, top = 8.dp, bottom = 25.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val encodedUsername = remember(feedDiary.username) {
-                        URLEncoder.encode(feedDiary.username, "UTF-8")
-                    }
-                    val encodedTag = remember(feedDiary.tag) {
-                        URLEncoder.encode(feedDiary.tag, "UTF-8")
-                    }
-                    val encodedProfileImageUrl = remember(feedDiary.profileImageUrl) {
-                        URLEncoder.encode(feedDiary.profileImageUrl, "UTF-8")
-                    }
+                    Row(
+                        modifier = Modifier.weight(1f, fill = false),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        val encodedUsername = remember(feedDiary.username) {
+                            URLEncoder.encode(feedDiary.username, "UTF-8")
+                        }
+                        val encodedTag = remember(feedDiary.tag) {
+                            URLEncoder.encode(feedDiary.tag, "UTF-8")
+                        }
+                        val encodedProfileImageUrl = remember(feedDiary.profileImageUrl) {
+                            URLEncoder.encode(feedDiary.profileImageUrl, "UTF-8")
+                        }
 
-                    AsyncImage(
-                        model = feedDiary.profileImageUrl,
-                        contentDescription = "프로필 사진",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .border(3.dp, mainGreen, CircleShape)
-                            .clickable {
+                        AsyncImage(
+                            model = feedDiary.profileImageUrl,
+                            contentDescription = "프로필 사진",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(CircleShape)
+                                .border(3.dp, mainGreen, CircleShape)
+                                .clickable {
+                                    if (currentUserId != null && feedDiary.userId == currentUserId) {
+                                        navController.navigate("main?tab=profile")
+                                    } else {
+                                        navController.navigate(
+                                            "friend_profile" +
+                                                    "?userId=${feedDiary.userId}" +
+                                                    "&username=$encodedUsername" +
+                                                    "&tag=$encodedTag" +
+                                                    "&profileImageUrl=$encodedProfileImageUrl" +
+                                                    "&isMyPick=false"
+                                        )
+                                    }
+                                },
+                            placeholder = painterResource(id = R.drawable.default_profile),
+                            error = painterResource(id = R.drawable.default_profile)
+                        )
+
+                        Column(
+                            modifier = Modifier.weight(1f, fill = false).clickable {
                                 if (currentUserId != null && feedDiary.userId == currentUserId) {
                                     navController.navigate("main?tab=profile")
                                 } else {
@@ -180,228 +206,218 @@ fun SearchRunMusicBox(
                                                 "&isMyPick=false"
                                     )
                                 }
-                            },
-                        placeholder = painterResource(id = R.drawable.default_profile),
-                        error = painterResource(id = R.drawable.default_profile)
-                    )
-
-                    Column(
-                        modifier = Modifier.weight(1f, fill = false).clickable {
-                            if (currentUserId != null && feedDiary.userId == currentUserId) {
-                                navController.navigate("main?tab=profile")
-                            } else {
-                                navController.navigate(
-                                    "friend_profile" +
-                                            "?userId=${feedDiary.userId}" +
-                                            "&username=$encodedUsername" +
-                                            "&tag=$encodedTag" +
-                                            "&profileImageUrl=$encodedProfileImageUrl" +
-                                            "&isMyPick=false"
-                                )
                             }
-                        }
-                    ) {
-                        Text(
-                            text = feedDiary.username,
-                            fontFamily = PaperlogyFontFamily,
-                            fontWeight = FontWeight.W400,
-                            fontSize = 12.sp,
-                            color = mainGreen
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "@${feedDiary.tag}",
-                            fontFamily = PaperlogyFontFamily,
-                            fontWeight = FontWeight.W400,
-                            fontSize = 11.sp,
-                            color = mainGreen,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Box {
-                    Icon(
-                        imageVector = Icons.Filled.MoreHoriz,
-                        contentDescription = "메뉴",
-                        tint = Color(0xFF4E4E4E),
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clickable { showMenu = true }
-                    )
-
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                        modifier = Modifier
-                            .width(78.dp)
-                            .background(
-                                color = Color(0xFF101010),
-                                shape = RoundedCornerShape(4.dp)
+                        ) {
+                            Text(
+                                text = feedDiary.username,
+                                fontFamily = PaperlogyFontFamily,
+                                fontWeight = FontWeight.W400,
+                                fontSize = 12.sp,
+                                color = mainGreen
                             )
-                    ) {
-                        SearchMenuItem(
-                            text = "차단하기",
-                            iconRes = R.drawable.ic_block
-                        ) {
-                            showMenu = false
-                            showBlockModal = true
-                        }
-
-                        SearchMenuItem(
-                            text = "신고하기",
-                            iconRes = R.drawable.ic_report
-                        ) {
-                            showMenu = false
-                            showReportModal = true
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = "@${feedDiary.tag}",
+                                fontFamily = PaperlogyFontFamily,
+                                fontWeight = FontWeight.W400,
+                                fontSize = 11.sp,
+                                color = mainGreen,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
-                }
-            }
 
-            key(diary.videoUrl) {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val startSeconds = diary.start.toFloatOrNull() ?: 0f
-                    val endSeconds = diary.end.toFloatOrNull() ?: 0f
-                    val durationSeconds = if (endSeconds > 0f && startSeconds > 0f) {
-                        endSeconds - startSeconds
-                    } else {
-                        diary.duration.toFloatOrNull() ?: 0f
-                    }
+                    Box {
+                        Icon(
+                            imageVector = Icons.Filled.MoreHoriz,
+                            contentDescription = "메뉴",
+                            tint = Color(0xFF4E4E4E),
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clickable { showMenu = true }
+                        )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            diary.musicTitle?.let { title ->
-                                ScrollableText(
-                                    text = title,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    fontFamily = PaperlogyFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 17.sp,
-                                    color = Color.White
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                            modifier = Modifier
+                                .width(78.dp)
+                                .background(
+                                    color = Color(0xFF101010),
+                                    shape = RoundedCornerShape(4.dp)
                                 )
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            diary.artist?.let { artist ->
-                                ScrollableText(
-                                    text = artist,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    fontFamily = PaperlogyFontFamily,
-                                    fontWeight = FontWeight.Light,
-                                    fontSize = 14.sp,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                                modifier = Modifier
-                                    .size(49.dp, 24.dp)
-                                    .background(
-                                        color = if (isLiked) mainGreen else Color(0xFF2C2C2C),
-                                        RoundedCornerShape(8.dp)
-                                    )
-                                    .pointerInput(Unit) {
-                                        detectTapGestures(
-                                            onTap = {
-                                                if (!isLiked) showHeartOverlay = true
-                                                onLikeClick?.invoke()
-                                            },
-                                            onLongPress = {
-                                                feedDiary.diaryId?.let { id ->
-                                                    onLongLikeClick?.invoke(id)
-                                                }
-                                            }
-                                        )
-                                    },
+                            SearchMenuItem(
+                                text = "차단하기",
+                                iconRes = R.drawable.ic_block
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Favorite,
-                                    contentDescription = "좋아요",
-                                    tint = if (isLiked) Color.Black else mainGreen,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = likeCount.toString(),
-                                    fontFamily = PaperlogyFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp,
-                                    color = if (isLiked) Color.Black else Color.White
-                                )
+                                showMenu = false
+                                showBlockModal = true
                             }
-                            Image(
-                                painter = painterResource(
-                                    id = if (isStored) R.drawable.is_stored else R.drawable.is_not_stored
-                                ),
-                                contentDescription = if (isStored) "보관됨" else "보관하기",
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clickable {
-                                        onStoreClick?.invoke()
-                                    }
-                            )
+
+                            SearchMenuItem(
+                                text = "신고하기",
+                                iconRes = R.drawable.ic_report
+                            ) {
+                                showMenu = false
+                                showReportModal = true
+                            }
                         }
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // SearchYouTubePlayerBox
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        if (isActive) {
-                            SearchYouTubePlayerBox(
-                                diary,
-                                startSeconds,
-                                durationSeconds,
-                                isPlayingState = null,
-                                onVideoEnd = {
-                                    onVideoEnd?.invoke()
-                                }
-                            )
-                        } else {
-                            // 비활성 아이템은 플레이스홀더만 표시
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(200.dp)
-                                    .background(Color.Black.copy(alpha = 0.3f))
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(20.dp))
-                    }
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
+                key(diary.videoUrl) {
                     Column(
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        DiaryBox(diary)
-                    }
+                        val startSeconds = diary.start.toFloatOrNull() ?: 0f
+                        val endSeconds = diary.end.toFloatOrNull() ?: 0f
+                        val durationSeconds = if (endSeconds > 0f && startSeconds > 0f) {
+                            endSeconds - startSeconds
+                        } else {
+                            diary.duration.toFloatOrNull() ?: 0f
+                        }
 
-                    Spacer(modifier = Modifier.height(30.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                diary.musicTitle?.let { title ->
+                                    ScrollableText(
+                                        text = title,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        fontFamily = PaperlogyFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 17.sp,
+                                        color = Color.White
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                diary.artist?.let { artist ->
+                                    ScrollableText(
+                                        text = artist,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        fontFamily = PaperlogyFontFamily,
+                                        fontWeight = FontWeight.Light,
+                                        fontSize = 14.sp,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier
+                                        .size(49.dp, 24.dp)
+                                        .background(
+                                            color = if (isLiked) mainGreen else Color(0xFF2C2C2C),
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .pointerInput(Unit) {
+                                            detectTapGestures(
+                                                onTap = {
+                                                    if (!isLiked) showHeartOverlay = true
+                                                    onLikeClick?.invoke()
+                                                },
+                                                onLongPress = {
+                                                    feedDiary.diaryId?.let { id ->
+                                                        onLongLikeClick?.invoke(id)
+                                                    }
+                                                }
+                                            )
+                                        },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Favorite,
+                                        contentDescription = "좋아요",
+                                        tint = if (isLiked) Color.Black else mainGreen,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = likeCount.toString(),
+                                        fontFamily = PaperlogyFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp,
+                                        color = if (isLiked) Color.Black else Color.White
+                                    )
+                                }
+                                Image(
+                                    painter = painterResource(
+                                        id = if (isStored) R.drawable.is_stored else R.drawable.is_not_stored
+                                    ),
+                                    contentDescription = if (isStored) "보관됨" else "보관하기",
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clickable {
+                                            onStoreClick?.invoke()
+                                        }
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        // SearchYouTubePlayerBox
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            if (isActive) {
+                                SearchYouTubePlayerBox(
+                                    diary,
+                                    startSeconds,
+                                    durationSeconds,
+                                    isPlayingState = null,
+                                    onVideoEnd = {
+                                        onVideoEnd?.invoke()
+                                    }
+                                )
+                            } else {
+                                // 비활성 아이템은 플레이스홀더만 표시
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(200.dp)
+                                        .background(Color.Black.copy(alpha = 0.3f))
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(20.dp))
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            DiaryBox(diary)
+                        }
+
+                        Spacer(modifier = Modifier.height(30.dp))
+                    }
                 }
+            }
+            // 댓글창은 일기 길이와 무관하게 카드 하단 같은 위치에 고정
+            if (feedDiary.scope != Scope.PRIVATE || feedDiary.userId == currentUserId) {
+                Spacer(modifier = Modifier.height(12.dp))
+                FeedCommentSection(
+                    diaryId = feedDiary.diaryId,
+                    initialPreview = feedDiary.commentPreview
+                )
             }
         }
 
